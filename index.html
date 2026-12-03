@@ -3,214 +3,264 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mis Escuchas</title>
+<title>Mis Escuchas Spotify</title>
 <style>
   :root {
-    --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e9ecf1;
-    --muted: #8b93a3; --accent: #e4405f; --accent2: #ff7a59;
+    --bg: #0d0f0e; --card: #171a18; --line: #262b28; --text: #ecf1ee;
+    --muted: #8d978f; --accent: #1ed760;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { margin: 0 0 4px; font-size: 28px; }
-  .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; line-height: 1.5; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-  form { display: grid; gap: 10px; grid-template-columns: 1fr 180px auto; }
-  @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
-  input, select, button {
-    font: inherit; padding: 11px 12px; border-radius: 10px;
-    border: 1px solid var(--line); background: #0f1218; color: var(--text);
-  }
+  .card h3 { margin: 0 0 10px; font-size: 15px; }
+  input, select, button { font: inherit; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0f1210; color: var(--text); }
   input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  button {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border: none; font-weight: 600; cursor: pointer;
-  }
-  button:disabled { opacity: .5; cursor: wait; }
-  details { margin-top: 12px; font-size: 13px; color: var(--muted); }
-  details input { width: 100%; margin-top: 8px; }
-  a { color: var(--accent2); }
-  .profile { display: flex; gap: 14px; align-items: center; }
-  .profile img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--line); }
-  .profile h2 { margin: 0; font-size: 20px; }
-  .stats { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  button { background: var(--accent); color: #04140a; border: none; font-weight: 700; cursor: pointer; }
+  button.ghost { background: #222824; color: var(--text); font-weight: 500; }
+  a { color: var(--accent); }
+  ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
+  .drop.over, .drop:hover { border-color: var(--accent); color: var(--text); }
+  .drop input { display: none; }
+  .loaded { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { background: #222824; border-radius: 99px; padding: 4px 10px; font-size: 13px; cursor: pointer; border: 1px solid transparent; }
+  .chip:hover { border-color: var(--accent); }
+  .search { display: grid; gap: 10px; grid-template-columns: 1fr 150px auto; }
+  @media (max-width: 640px) { .search { grid-template-columns: 1fr; } }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); align-items: center; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: #0f1210; border-radius: 10px; padding: 12px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
   .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
   .toolbar input { flex: 1; min-width: 180px; }
   .count { color: var(--muted); font-size: 13px; }
-  .row {
-    display: grid; grid-template-columns: 36px 1fr auto; gap: 12px;
-    align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line);
-  }
+  .row { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: none; }
   .rank { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  .row img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--line); }
   .info { min-width: 0; }
   .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title a { color: var(--text); text-decoration: none; }
   .title a:hover { text-decoration: underline; }
   .artist { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { height: 4px; background: var(--line); border-radius: 4px; margin-top: 6px; overflow: hidden; }
-  .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .bar span { display: block; height: 100%; background: var(--accent); }
   .plays { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .plays small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
-  .msg { text-align: center; color: var(--muted); padding: 24px; }
+  .msg { text-align: center; color: var(--muted); padding: 20px; }
   .err { color: #ff8080; }
-  .more { width: 100%; margin-top: 12px; background: #222733; }
   .hidden { display: none; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🎧 Mis Escuchas</h1>
-  <p class="sub">Busca un usuario de Last.fm y mira cuántas veces ha escuchado cada canción.</p>
+  <h1>🎧 Mis Escuchas de Spotify</h1>
+  <p class="sub">Spotify no deja ver las escuchas de otra persona desde internet, pero cada uno puede descargar su historial completo. Carga aquí esos archivos, busca un usuario y verás cuántas veces ha escuchado cada canción. Todo se procesa en tu navegador; no se envía nada a ningún sitio.</p>
 
   <div class="card">
-    <form id="form">
-      <input id="user" placeholder="Nombre de usuario de Last.fm" required autocomplete="off">
-      <select id="period">
-        <option value="overall">Desde siempre</option>
-        <option value="7day">Últimos 7 días</option>
-        <option value="1month">Último mes</option>
-        <option value="3month">Últimos 3 meses</option>
-        <option value="6month">Últimos 6 meses</option>
-        <option value="12month">Último año</option>
-      </select>
-      <button id="btn" type="submit">Buscar</button>
-    </form>
-    <details id="keyBox">
-      <summary>API key de Last.fm (necesaria)</summary>
-      Consigue una gratis en <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>. Se guarda solo en este navegador.
-      <input id="apikey" placeholder="Pega aquí tu API key" autocomplete="off">
-    </details>
+    <h3>1. Consigue los datos</h3>
+    <ol>
+      <li>Entra en <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener">spotify.com/account/privacy</a>.</li>
+      <li>Marca <b>«Historial de reproducción ampliado»</b> (Extended streaming history) y pide los datos.</li>
+      <li>Spotify te manda un email (puede tardar unos días). Descomprime el ZIP.</li>
+      <li>Arrastra aquí los archivos <code>Streaming_History_Audio_*.json</code> (o <code>StreamingHistory_music_*.json</code>).</li>
+    </ol>
   </div>
 
-  <div id="profile" class="card hidden"></div>
+  <div class="card">
+    <h3>2. Carga los archivos</h3>
+    <input id="owner" placeholder="Nombre de usuario de estos archivos (si no viene dentro)" style="width:100%;margin-bottom:10px" autocomplete="off">
+    <label class="drop" id="drop">
+      <input type="file" id="files" accept=".json,application/json" multiple>
+      Arrastra los .json aquí o <u>haz clic para elegirlos</u>
+    </label>
+    <div class="loaded" id="loaded"></div>
+    <div class="chips" id="users"></div>
+  </div>
 
-  <div id="results" class="card hidden">
+  <div class="card hidden" id="searchCard">
+    <h3>3. Busca un usuario</h3>
+    <form class="search" id="form">
+      <input id="user" list="userList" placeholder="Nombre de usuario" required autocomplete="off">
+      <datalist id="userList"></datalist>
+      <select id="year"><option value="">Todos los años</option></select>
+      <button type="submit">Buscar</button>
+    </form>
+    <div class="opts">
+      <label><input type="checkbox" id="min30" checked> Contar solo escuchas de 30 s o más (como Spotify)</label>
+      <label>Ordenar por
+        <select id="sort" style="padding:6px 8px">
+          <option value="plays">Veces escuchada</option>
+          <option value="time">Tiempo escuchado</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div id="status" class="msg"></div>
+
+  <div class="card hidden" id="summary"><div class="stats" id="stats"></div></div>
+
+  <div class="card hidden" id="results">
     <div class="toolbar">
       <input id="filter" placeholder="Filtrar por canción o artista…">
       <span class="count" id="count"></span>
     </div>
     <div id="list"></div>
-    <button id="more" class="more hidden">Cargar más canciones</button>
+    <button class="ghost hidden" id="more" style="width:100%;margin-top:12px">Ver más</button>
   </div>
-
-  <div id="status" class="msg"></div>
 </div>
 
 <script>
-const API = "https://ws.audioscrobbler.com/2.0/";
-const PAGE_SIZE = 200;
 const $ = id => document.getElementById(id);
-
-let tracks = [], page = 0, totalPages = 0, currentUser = "", currentPeriod = "";
-
-// Guardar la API key en el navegador
-const store = {
-  get(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
-};
-$("apikey").value = store.get("lastfm_key");
-if (!$("apikey").value) $("keyBox").open = true;
-$("apikey").addEventListener("change", e => store.set("lastfm_key", e.target.value.trim()));
-
-async function call(params) {
-  const key = $("apikey").value.trim();
-  if (!key) throw new Error("Falta la API key de Last.fm (abre el apartado de abajo).");
-  const url = API + "?" + new URLSearchParams({ ...params, api_key: key, format: "json" });
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.error) throw new Error(data.message || "Error de Last.fm");
-  return data;
-}
-
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n).toLocaleString("es-ES");
-const img = arr => (arr && (arr[1] || arr[0]) && (arr[1] || arr[0])["#text"]) || "";
+const hours = ms => {
+  const m = Math.round(ms / 60000);
+  return m < 60 ? `${m} min` : `${fmt(Math.floor(m / 60))} h ${m % 60} min`;
+};
 
-function setStatus(text, isErr) {
-  $("status").innerHTML = text ? `<span class="${isErr ? "err" : ""}">${esc(text)}</span>` : "";
+// Todas las reproducciones cargadas: { user, ts, ms, track, artist, album, uri }
+let plays = [];
+let current = [];   // resultado agrupado para el usuario buscado
+let shown = 100;
+
+function norm(e, fallbackUser) {
+  // Formato ampliado
+  if ("master_metadata_track_name" in e) {
+    if (!e.master_metadata_track_name) return null; // podcasts / vídeos
+    return {
+      user: (e.username || fallbackUser || "sin-nombre").trim(),
+      ts: e.ts, ms: Number(e.ms_played) || 0,
+      track: e.master_metadata_track_name,
+      artist: e.master_metadata_album_artist_name || "",
+      album: e.master_metadata_album_album_name || "",
+      uri: e.spotify_track_uri || ""
+    };
+  }
+  // Formato básico (1 año)
+  if ("trackName" in e) {
+    return {
+      user: (fallbackUser || "sin-nombre").trim(),
+      ts: (e.endTime || "").replace(" ", "T"), ms: Number(e.msPlayed) || 0,
+      track: e.trackName, artist: e.artistName || "", album: "", uri: ""
+    };
+  }
+  return null;
 }
 
-async function loadProfile(user) {
-  const { user: u } = await call({ method: "user.getinfo", user });
-  const since = new Date(Number(u.registered.unixtime) * 1000).toLocaleDateString("es-ES");
-  $("profile").innerHTML = `
-    <div class="profile">
-      <img src="${esc(img(u.image) || "")}" alt="">
-      <div>
-        <h2><a href="${esc(u.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(u.name)}</a></h2>
-        <div class="stats">${fmt(u.playcount)} escuchas totales · ${fmt(u.track_count || 0)} canciones distintas · desde ${since}</div>
-      </div>
-    </div>`;
-  $("profile").classList.remove("hidden");
+async function loadFiles(fileList) {
+  const owner = $("owner").value.trim();
+  let added = 0, bad = [];
+  for (const f of fileList) {
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data)) throw 0;
+      for (const e of data) { const p = norm(e, owner); if (p) { plays.push(p); added++; } }
+    } catch { bad.push(f.name); }
+  }
+  // Quitar duplicados si se carga el mismo archivo dos veces
+  const seen = new Set();
+  plays = plays.filter(p => { const k = p.user + "|" + p.ts + "|" + p.track + "|" + p.ms; if (seen.has(k)) return false; seen.add(k); return true; });
+  refreshUsers();
+  $("loaded").innerHTML = `${fmt(plays.length)} reproducciones cargadas.` +
+    (bad.length ? ` <span class="err">No se pudieron leer: ${esc(bad.join(", "))}</span>` : "");
 }
 
-async function loadPage() {
-  $("more").disabled = true;
-  const data = await call({
-    method: "user.gettoptracks", user: currentUser, period: currentPeriod,
-    limit: PAGE_SIZE, page: page + 1
-  });
-  const t = data.toptracks;
-  page = Number(t["@attr"].page);
-  totalPages = Number(t["@attr"].totalPages);
-  tracks = tracks.concat(t.track.map(x => ({
-    name: x.name, artist: x.artist.name, plays: Number(x.playcount),
-    url: x.url, rank: Number(x["@attr"].rank)
-  })));
+function refreshUsers() {
+  const users = [...new Set(plays.map(p => p.user))].sort();
+  $("users").innerHTML = users.map(u => `<span class="chip" data-u="${esc(u)}">${esc(u)}</span>`).join("");
+  $("userList").innerHTML = users.map(u => `<option value="${esc(u)}">`).join("");
+  const years = [...new Set(plays.map(p => (p.ts || "").slice(0, 4)).filter(Boolean))].sort().reverse();
+  const sel = $("year").value;
+  $("year").innerHTML = `<option value="">Todos los años</option>` + years.map(y => `<option>${y}</option>`).join("");
+  $("year").value = years.includes(sel) ? sel : "";
+  $("searchCard").classList.toggle("hidden", !users.length);
+  if (users.length === 1 && !$("user").value) $("user").value = users[0];
+}
+
+function search() {
+  const q = $("user").value.trim().toLowerCase();
+  const year = $("year").value;
+  const min = $("min30").checked ? 30000 : 0;
+  const mine = plays.filter(p => p.user.toLowerCase() === q && (!year || p.ts.startsWith(year)));
+  if (!mine.length) {
+    $("summary").classList.add("hidden"); $("results").classList.add("hidden");
+    $("status").innerHTML = `<span class="err">No hay datos para «${esc($("user").value)}»${year ? " en " + year : ""}.</span>`;
+    return;
+  }
+  $("status").textContent = "";
+  const map = new Map();
+  let totalMs = 0, counted = 0;
+  for (const p of mine) {
+    totalMs += p.ms;
+    const key = (p.track + "\u0000" + p.artist).toLowerCase();
+    let g = map.get(key);
+    if (!g) map.set(key, g = { track: p.track, artist: p.artist, uri: p.uri, plays: 0, ms: 0, first: p.ts, last: p.ts });
+    g.ms += p.ms;
+    if (p.ms >= min) { g.plays++; counted++; }
+    if (p.ts < g.first) g.first = p.ts;
+    if (p.ts > g.last) g.last = p.ts;
+  }
+  current = [...map.values()].filter(g => g.plays > 0);
+  const artists = new Set(current.map(g => g.artist.toLowerCase())).size;
+  $("stats").innerHTML = [
+    [fmt(counted), "escuchas"],
+    [fmt(current.length), "canciones distintas"],
+    [fmt(artists), "artistas"],
+    [hours(totalMs), "tiempo total"]
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  $("summary").classList.remove("hidden");
+  $("filter").value = "";
+  shown = 100;
   render();
-  $("more").disabled = false;
-  $("more").classList.toggle("hidden", page >= totalPages);
 }
 
 function render() {
+  const by = $("sort").value;
+  current.sort((a, b) => by === "time" ? b.ms - a.ms : b.plays - a.plays || b.ms - a.ms);
+  current.forEach((g, i) => g.rank = i + 1);
   const q = $("filter").value.trim().toLowerCase();
-  const list = q ? tracks.filter(t => (t.name + " " + t.artist).toLowerCase().includes(q)) : tracks;
-  const max = tracks[0]?.plays || 1;
-  $("count").textContent = q ? `${list.length} de ${tracks.length}` : `${tracks.length} canciones`;
-  $("list").innerHTML = list.length ? list.map(t => `
-    <div class="row">
-      <div class="rank">${t.rank}</div>
+  const list = q ? current.filter(g => (g.track + " " + g.artist).toLowerCase().includes(q)) : current;
+  const max = by === "time" ? (current[0]?.ms || 1) : (current[0]?.plays || 1);
+  const visible = list.slice(0, shown);
+  $("count").textContent = q ? `${list.length} de ${current.length}` : `${current.length} canciones`;
+  $("list").innerHTML = visible.length ? visible.map(g => {
+    const link = g.uri.startsWith("spotify:track:") ? "https://open.spotify.com/track/" + g.uri.split(":")[2] : "";
+    const val = by === "time" ? g.ms : g.plays;
+    const d = s => s ? new Date(s).toLocaleDateString("es-ES") : "";
+    return `
+    <div class="row" title="Primera vez: ${d(g.first)} · Última: ${d(g.last)} · ${hours(g.ms)}">
+      <div class="rank">${g.rank}</div>
       <div class="info">
-        <div class="title"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>
-        <div class="artist">${esc(t.artist)}</div>
-        <div class="bar"><span style="width:${(t.plays / max * 100).toFixed(1)}%"></span></div>
+        <div class="title">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(g.track)}</a>` : esc(g.track)}</div>
+        <div class="artist">${esc(g.artist)} · ${hours(g.ms)}</div>
+        <div class="bar"><span style="width:${(val / max * 100).toFixed(1)}%"></span></div>
       </div>
-      <div class="plays">${fmt(t.plays)}<small>${t.plays === 1 ? "vez" : "veces"}</small></div>
-    </div>`).join("") : `<div class="msg">No hay canciones que coincidan.</div>`;
+      <div class="plays">${fmt(g.plays)}<small>${g.plays === 1 ? "vez" : "veces"}</small></div>
+    </div>`;
+  }).join("") : `<div class="msg">No hay canciones que coincidan.</div>`;
+  $("more").classList.toggle("hidden", list.length <= shown);
   $("results").classList.remove("hidden");
 }
 
-$("form").addEventListener("submit", async e => {
-  e.preventDefault();
-  currentUser = $("user").value.trim();
-  currentPeriod = $("period").value;
-  if (!currentUser) return;
-  tracks = []; page = 0; totalPages = 0;
-  $("filter").value = "";
-  $("profile").classList.add("hidden");
-  $("results").classList.add("hidden");
-  $("btn").disabled = true;
-  setStatus("Buscando…");
-  try {
-    await loadProfile(currentUser);
-    await loadPage();
-    setStatus(tracks.length ? "" : "Este usuario no tiene escuchas en ese periodo.");
-  } catch (err) {
-    setStatus(err.message, true);
-  } finally {
-    $("btn").disabled = false;
-  }
-});
-
-$("more").addEventListener("click", async () => {
-  try { await loadPage(); } catch (err) { setStatus(err.message, true); }
-});
-$("filter").addEventListener("input", render);
+// Eventos
+$("files").addEventListener("change", e => { loadFiles(e.target.files); e.target.value = ""; });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => loadFiles(e.dataTransfer.files));
+$("users").addEventListener("click", e => { const u = e.target.dataset.u; if (u) { $("user").value = u; search(); } });
+$("form").addEventListener("submit", e => { e.preventDefault(); search(); });
+$("year").addEventListener("change", () => { if ($("user").value) search(); });
+$("min30").addEventListener("change", () => { if (current.length || $("user").value) search(); });
+$("sort").addEventListener("change", () => { shown = 100; render(); });
+$("filter").addEventListener("input", () => { shown = 100; render(); });
+$("more").addEventListener("click", () => { shown += 200; render(); });
 </script>
 </body>
 </html>
