@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Escuchas</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e9ecf1;
+    --muted: #8b93a3; --accent: #e4405f; --accent2: #ff7a59;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  form { display: grid; gap: 10px; grid-template-columns: 1fr 180px auto; }
+  @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
+  input, select, button {
+    font: inherit; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #0f1218; color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  details { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  details input { width: 100%; margin-top: 8px; }
+  a { color: var(--accent2); }
+  .profile { display: flex; gap: 14px; align-items: center; }
+  .profile img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--line); }
+  .profile h2 { margin: 0; font-size: 20px; }
+  .stats { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .toolbar input { flex: 1; min-width: 180px; }
+  .count { color: var(--muted); font-size: 13px; }
+  .row {
+    display: grid; grid-template-columns: 36px 1fr auto; gap: 12px;
+    align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line);
+  }
+  .row:last-child { border-bottom: none; }
+  .rank { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .row img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--line); }
+  .info { min-width: 0; }
+  .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title a { color: var(--text); text-decoration: none; }
+  .title a:hover { text-decoration: underline; }
+  .artist { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 4px; background: var(--line); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .plays { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .plays small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .msg { text-align: center; color: var(--muted); padding: 24px; }
+  .err { color: #ff8080; }
+  .more { width: 100%; margin-top: 12px; background: #222733; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎧 Mis Escuchas</h1>
+  <p class="sub">Busca un usuario de Last.fm y mira cuántas veces ha escuchado cada canción.</p>
+
+  <div class="card">
+    <form id="form">
+      <input id="user" placeholder="Nombre de usuario de Last.fm" required autocomplete="off">
+      <select id="period">
+        <option value="overall">Desde siempre</option>
+        <option value="7day">Últimos 7 días</option>
+        <option value="1month">Último mes</option>
+        <option value="3month">Últimos 3 meses</option>
+        <option value="6month">Últimos 6 meses</option>
+        <option value="12month">Último año</option>
+      </select>
+      <button id="btn" type="submit">Buscar</button>
+    </form>
+    <details id="keyBox">
+      <summary>API key de Last.fm (necesaria)</summary>
+      Consigue una gratis en <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>. Se guarda solo en este navegador.
+      <input id="apikey" placeholder="Pega aquí tu API key" autocomplete="off">
+    </details>
+  </div>
+
+  <div id="profile" class="card hidden"></div>
+
+  <div id="results" class="card hidden">
+    <div class="toolbar">
+      <input id="filter" placeholder="Filtrar por canción o artista…">
+      <span class="count" id="count"></span>
+    </div>
+    <div id="list"></div>
+    <button id="more" class="more hidden">Cargar más canciones</button>
+  </div>
+
+  <div id="status" class="msg"></div>
+</div>
+
+<script>
+const API = "https://ws.audioscrobbler.com/2.0/";
+const PAGE_SIZE = 200;
+const $ = id => document.getElementById(id);
+
+let tracks = [], page = 0, totalPages = 0, currentUser = "", currentPeriod = "";
+
+// Guardar la API key en el navegador
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+$("apikey").value = store.get("lastfm_key");
+if (!$("apikey").value) $("keyBox").open = true;
+$("apikey").addEventListener("change", e => store.set("lastfm_key", e.target.value.trim()));
+
+async function call(params) {
+  const key = $("apikey").value.trim();
+  if (!key) throw new Error("Falta la API key de Last.fm (abre el apartado de abajo).");
+  const url = API + "?" + new URLSearchParams({ ...params, api_key: key, format: "json" });
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.error) throw new Error(data.message || "Error de Last.fm");
+  return data;
+}
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n).toLocaleString("es-ES");
+const img = arr => (arr && (arr[1] || arr[0]) && (arr[1] || arr[0])["#text"]) || "";
+
+function setStatus(text, isErr) {
+  $("status").innerHTML = text ? `<span class="${isErr ? "err" : ""}">${esc(text)}</span>` : "";
+}
+
+async function loadProfile(user) {
+  const { user: u } = await call({ method: "user.getinfo", user });
+  const since = new Date(Number(u.registered.unixtime) * 1000).toLocaleDateString("es-ES");
+  $("profile").innerHTML = `
+    <div class="profile">
+      <img src="${esc(img(u.image) || "")}" alt="">
+      <div>
+        <h2><a href="${esc(u.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(u.name)}</a></h2>
+        <div class="stats">${fmt(u.playcount)} escuchas totales · ${fmt(u.track_count || 0)} canciones distintas · desde ${since}</div>
+      </div>
+    </div>`;
+  $("profile").classList.remove("hidden");
+}
+
+async function loadPage() {
+  $("more").disabled = true;
+  const data = await call({
+    method: "user.gettoptracks", user: currentUser, period: currentPeriod,
+    limit: PAGE_SIZE, page: page + 1
+  });
+  const t = data.toptracks;
+  page = Number(t["@attr"].page);
+  totalPages = Number(t["@attr"].totalPages);
+  tracks = tracks.concat(t.track.map(x => ({
+    name: x.name, artist: x.artist.name, plays: Number(x.playcount),
+    url: x.url, rank: Number(x["@attr"].rank)
+  })));
+  render();
+  $("more").disabled = false;
+  $("more").classList.toggle("hidden", page >= totalPages);
+}
+
+function render() {
+  const q = $("filter").value.trim().toLowerCase();
+  const list = q ? tracks.filter(t => (t.name + " " + t.artist).toLowerCase().includes(q)) : tracks;
+  const max = tracks[0]?.plays || 1;
+  $("count").textContent = q ? `${list.length} de ${tracks.length}` : `${tracks.length} canciones`;
+  $("list").innerHTML = list.length ? list.map(t => `
+    <div class="row">
+      <div class="rank">${t.rank}</div>
+      <div class="info">
+        <div class="title"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>
+        <div class="artist">${esc(t.artist)}</div>
+        <div class="bar"><span style="width:${(t.plays / max * 100).toFixed(1)}%"></span></div>
+      </div>
+      <div class="plays">${fmt(t.plays)}<small>${t.plays === 1 ? "vez" : "veces"}</small></div>
+    </div>`).join("") : `<div class="msg">No hay canciones que coincidan.</div>`;
+  $("results").classList.remove("hidden");
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  currentUser = $("user").value.trim();
+  currentPeriod = $("period").value;
+  if (!currentUser) return;
+  tracks = []; page = 0; totalPages = 0;
+  $("filter").value = "";
+  $("profile").classList.add("hidden");
+  $("results").classList.add("hidden");
+  $("btn").disabled = true;
+  setStatus("Buscando…");
+  try {
+    await loadProfile(currentUser);
+    await loadPage();
+    setStatus(tracks.length ? "" : "Este usuario no tiene escuchas en ese periodo.");
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    $("btn").disabled = false;
+  }
+});
+
+$("more").addEventListener("click", async () => {
+  try { await loadPage(); } catch (err) { setStatus(err.message, true); }
+});
+$("filter").addEventListener("input", render);
+</script>
+</body>
+</html>
